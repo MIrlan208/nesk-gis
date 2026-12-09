@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>РЭС НЭСК · 3D-ГИС АСКУЭ Кыргызстана</title>
+  <meta name="description" content="3D-карта балансов и потерь электроэнергии по подстанциям и ТП (АСКУЭ)" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link href="app.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+</head>
+<body>
+  <div id="map" aria-label="Карта сети"></div>
+
+  <div id="loader" class="loader"><div class="spin"></div><span id="loaderTxt">Загрузка карты и данных…</span></div>
+
+  <button id="panelToggle" class="panel-toggle" title="Свернуть / развернуть панель" aria-controls="panel" aria-expanded="true">☰</button>
+
+  <aside class="panel" id="panel">
+    <header class="top-bar">
+      <div>
+        <h1>РЭС НЭСК · 3D-ГИС АСКУЭ</h1>
+        <div class="sub" id="periodTxt">—</div>
+      </div>
+      <button class="btn-ghost" id="themeBtn" title="Сменить тему карты">☀️ День</button>
+    </header>
+
+    <div id="notice" class="notice" hidden></div>
+
+    <section class="kpi-row" aria-label="Ключевые показатели">
+      <div class="kpi"><div class="kpi-num" id="kLoss">—</div><div class="kpi-txt">Потери, кВт·ч</div></div>
+      <div class="kpi"><div class="kpi-num" id="kPct">—</div><div class="kpi-txt">Средние потери</div></div>
+      <div class="kpi"><div class="kpi-num c-bad" id="kBad">—</div><div class="kpi-txt">Проблемных объектов</div></div>
+      <div class="kpi"><div class="kpi-num" id="kAskue">—</div><div class="kpi-txt">Счётчиков на связи</div></div>
+    </section>
+    <div class="status-bar" id="statusBar" title="Распределение объектов по статусу"></div>
+
+    <section class="box">
+      <div class="box-h">🔌 Откуда питается адрес</div>
+      <form class="row" id="addrForm">
+        <input type="search" id="qAddr" placeholder="Кант, Ленина 45 · Бишкек, Чуй 150" autocomplete="off" />
+        <button class="btn" type="submit">Найти</button>
+      </form>
+      <div class="hint">или двойной клик по дому на карте</div>
+      <div id="addrOut" class="addr-out" hidden></div>
+    </section>
+
+    <section class="box">
+      <div class="box-h">🎛 Фильтры и слои</div>
+      <div class="row">
+        <select id="fKind" aria-label="Тип объекта">
+          <option value="all">ПС и ТП</option>
+          <option value="substation">Только ПС</option>
+          <option value="transformer">Только ТП</option>
+        </select>
+        <select id="fStatus" aria-label="Статус">
+          <option value="all">Все статусы</option>
+          <option value="anomaly">Аномалии</option>
+          <option value="warning">Внимание</option>
+          <option value="normal">Норма</option>
+        </select>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="tCyl" checked /> 3D-колонны</label>
+        <label><input type="checkbox" id="tLines" checked /> Линии 10 кВ</label>
+        <label><input type="checkbox" id="tLabels" checked /> Подписи</label>
+        <label id="tOsmWrap"><input type="checkbox" id="tOsm" /> Объекты OSM</label>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" data-fly="74.60,42.87,12.3">Бишкек</button>
+        <button class="chip" data-fly="74.85,42.89,13.6">Кант</button>
+        <button class="chip" data-fly="75.30,42.84,13.5">Токмок</button>
+        <button class="chip" data-fly="72.80,40.52,13">Ош</button>
+        <button class="chip" data-fly="73.00,40.93,13.5">Джалал-Абад</button>
+        <button class="chip" data-fly="78.39,42.49,13.5">Каракол</button>
+        <button class="chip" data-fly="all">Весь КР</button>
+      </div>
+    </section>
+
+    <section class="box">
+      <div class="box-h">📂 Данные АСКУЭ (CSV)</div>
+      <div class="row">
+        <label class="btn btn-file">Загрузить CSV<input type="file" id="csvFile" accept=".csv,.txt,text/csv" hidden /></label>
+        <button class="btn-ghost" id="tplBtn" type="button" title="Скачать пример файла">Шаблон</button>
+        <button class="btn-ghost" id="resetBtn" type="button" hidden>Сбросить</button>
+      </div>
+      <div id="csvOut" class="hint"></div>
+    </section>
+
+    <section class="box grow">
+      <div class="box-h list-h">
+        <span>🚨 Рейтинг потерь</span>
+        <button class="link" id="exportBtn" type="button" title="Скачать список как CSV для Excel">⬇ CSV</button>
+      </div>
+      <div class="row">
+        <input type="search" id="qObj" placeholder="Поиск ПС / ТП  ( / )" autocomplete="off" />
+        <select id="sortBy" aria-label="Сортировка" class="w-auto">
+          <option value="pct">по %</option>
+          <option value="kwh">по кВт·ч</option>
+          <option value="name">по имени</option>
+        </select>
+      </div>
+      <div class="list" id="topList" role="list"></div>
+    </section>
+
+    <footer class="foot">Данные сети — демонстрационные. Подложка © CARTO, © участники OpenStreetMap.</footer>
+  </aside>
+
+  <aside class="card" id="card" hidden aria-live="polite"></aside>
+
+  <div class="legend" id="legend"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
