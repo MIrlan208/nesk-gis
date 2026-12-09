@@ -987,7 +987,8 @@ async function init() {
   map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'bottom-right');
   map.on('error', (e) => console.warn('Карта:', e?.error?.message || e));
 
-  map.once('load', () => {
+  // style.load, а не load: не ждём, пока догрузятся все тайлы подложки
+  map.once('style.load', () => {
     addLayers();
     bindMapEvents();
     setNodes(state.baseNodes, 'server');
