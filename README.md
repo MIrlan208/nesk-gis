@@ -1,5 +1,7 @@
 # РЭС НЭСК · 3D-ГИС АСКУЭ Кыргызстана
 
+**Сайт:** https://mirlan208.github.io/nesk-gis/
+
 3D-карта балансов электроэнергии по подстанциям (ПС) и трансформаторным пунктам (ТП):
 отпуск в сеть, полезный отпуск по счётчикам, потери, покрытие АСКУЭ, история потерь за 12 месяцев,
 поиск «от какого ТП питается дом» с трассой по улицам и оценкой числа опор.
@@ -22,6 +24,12 @@ python server.py             # http://localhost:8000
 
 `python fetch_kg_grid.py --no-osm` — без интернета; `--seed 7` — другой набор значений.
 Если файла данных нет, сервер сгенерирует его сам при старте.
+
+## GitHub Pages
+
+Каждый пуш в `main` публикует папку `static/` на https://mirlan208.github.io/nesk-gis/ (workflow `.github/workflows/pages.yml`).
+На Pages нет Python: данные берутся из `static/kg_grid.geojson`, поиск адреса и маршруты идут напрямую в OpenStreetMap.
+Чтобы обновить данные: `python fetch_kg_grid.py`, затем закоммитить `static/kg_grid.geojson` и `static/osm_power.geojson`.
 
 ## Публичная ссылка (Cloudflare Tunnel)
 
